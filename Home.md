@@ -281,3 +281,32 @@ data:
   FEATURE_TOGGLE: "enabled"
 ```
 
+## Executing the deployment
+  
+In order to deploy these created configurations into actual resources the following commands were used:
+  
+# Applying the Secret 
+  
+```
+microk8s.kubectl apply -f secret.yaml
+```
+  
+# Applying the Redis deployment and service 
+  
+```
+microk8s.kubectl apply -f redis-deployment.yaml
+```
+  
+# Applying the Nginx deployment and service 
+  
+```
+microk8s.kubectl apply -f nginx-deployment.yaml
+```
+  
+# Applying the Web application deployment and service 
+  
+```
+microk8s.kubectl apply -f web-deployment.yaml
+```
+  
+
