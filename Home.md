@@ -53,28 +53,206 @@ EXPOSE 5000
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "wsgi:app"]
 ```
   
-### Step 2: Set Up Flask Application
+### Set Up Flask Application
+  
+The Flask application below was designed to track the number of requests using Redis and display the container_id using socket as well as retrieve configuration values (such as version and environment) using the OS package. 
 
-1. **Flask Application Code**:
-    - The Flask application will be designed to track the number of requests using Redis.
-    - The application will retrieve and display configuration values (such as version and environment) from a Kubernetes ConfigMap.
-    - The application will also display its container ID, which will be useful for identifying which instance of the application is handling the request.
+```
+import socket
+import os
+from flask import Flask, render_template
+from redis import Redis, ConnectionError
 
-2. **Dynamic HTML Template**:
-    - A dynamic HTML page will be created that displays:
-        - The request count from Redis.
-        - The container ID.
-        - Application configuration data (version, environment, feature toggle).
+# Create the Flask application
+app = Flask(__name__)
 
-### Step 3: Create Kubernetes Resources
+# Initialize Redis connection
+try:
+    redis = Redis(host='redis')
+    # Set 'num_requests' to 0 if it doesn’t exist
+    redis.setnx('num_requests', 0)
+except ConnectionError:
+    redis = None
 
-1. **Nginx Deployment YAML**:
-    - A Kubernetes YAML file will define a DaemonSet and Service for Nginx.
-    - The DaemonSet ensures that an Nginx pod is deployed on every node of the Kubernetes cluster.
+# Get the container’s hostname (Docker container ID)
+container_id = socket.gethostname()
 
-2. **Flask Deployment and Service YAML**:
-    - A Kubernetes YAML file will define a Deployment and Service for the Flask application.
-    - The Service will expose the Flask app to Nginx, which acts as a reverse proxy.
+@app.route('/')
+def home():
+    # Handle Redis increment if the connection is successful
+    num_requests = 0
+    if redis:
+        redis.incr('num_requests')
+    num_requests = int(redis.get('num_requests'))
+
+    # Get environment variables to display
+    app_version = os.getenv('APP_VERSION', 'unknown')
+    environment = os.getenv('ENVIRONMENT', 'unknown')
+    feature_toggle = os.getenv('FEATURE_TOGGLE', 'disabled')
+
+    # Render the home page with container info and request count
+    return render_template(
+        'home.html',
+        container_id=container_id,
+        num_requests=num_requests,
+        app_version=app_version,
+        environment=environment,
+        feature_toggle=feature_toggle
+    )
+
+if __name__ == '__main__':
+    # Run the application in debug mode on all available interfaces
+    app.run(debug=True, host='0.0.0.0')
+```
+
+After the flask application was created, in order to display the data on a front end html page I utilized chatgpt to handle some css and basic html layout which I then went over and filled in with the 5 different datapoints that I needed to display from the flask app.
+
+### Creating Kubernetes Resources
+  
+The Kubernetes deployment yaml below is for the flask web app and defines a deployment that carries all the environment variables from the configMap and secret that are also created.
+  
+```web-deployment.yaml```
+```
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: smitht7/flask-demo-web:latest
+          command: ["gunicorn", "--bind", "0.0.0.0:5000", "wsgi:app"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-password
+                  key: db_password
+            - name: APP_VERSION
+              valueFrom:
+                configMapKeyRef:
+                  name: web-config
+                  key: APP_VERSION
+            - name: ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:
+                  name: web-config
+                  key: ENVIRONMENT
+            - name: FEATURE_TOGGLE
+              valueFrom:
+                configMapKeyRef:
+                  name: web-config
+                  key: FEATURE_TOGGLE
+          volumeMounts:
+            - name: db-password
+              mountPath: /run/secrets/db_password
+              subPath: db_password  # Mount only the specific key
+              readOnly: true
+      volumes:
+        - name: db-password
+          secret:
+            secretName: db-password
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app: web
+  ports:
+    - protocol: TCP
+      port: 5000
+      targetPort: 5000
+  type: ClusterIP
+```
+  
+The Kubernetes deployment yaml file below defines a nginx DaemonSet so that It can run an Ingress controller node on every pod for future scaling.
+  
+```nginx-deployment.yaml```
+```
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: nginx
+spec:
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: smitht7/flask-demo-nginx:latest
+          ports:
+            - containerPort: 80
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx
+spec:
+  selector:
+    app: nginx
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 80
+  type: NodePort
+```
+  
+The Kubernetes deployment yaml file below defines a simple redis deployment from the redis docker image
+
+```redis-deployment.yaml```
+```
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis
+      nodeSelector:
+        kubernetes.io/role: "master"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  selector:
+    app: redis
+  ports:
+    - protocol: TCP
+      port: 6379
+      targetPort: 6379
+  type: ClusterIP
+```
 
 ### Step 4: Secrets and ConfigMap Integration
 
