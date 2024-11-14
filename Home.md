@@ -1,39 +1,58 @@
-# Project Documentation for Flask, Nginx, and Prometheus/Grafana Kubernetes Application
+# Assignment 3 Documentation
 
-## Table of Contents
-1. [Introduction](#introduction)
-2. [Workflow and Execution](#workflow-and-execution)
-3. [Component Descriptions](#component-descriptions)
-4. [Testing Procedures](#testing-procedures)
-5. [Monitoring and Validation](#monitoring-and-validation)
-6. [Conclusion](#conclusion)
+## Workflow and Execution
 
----
-
-## 1. Introduction
-
-This document outlines the design, implementation, and testing process for a web application deployed on a Kubernetes cluster. The application uses **Flask**, **Nginx**, **Redis**, **Prometheus**, and **Grafana** to track requests, display metrics, and manage configurations in a Kubernetes environment. 
-
-The project consists of the following key components:
-- **Flask Application**: A basic web service that integrates Redis for request counting and serves dynamic HTML pages.
-- **Nginx Reverse Proxy**: A container running Nginx as a reverse proxy to route traffic to the Flask application.
-- **Kubernetes**: Orchestrates and manages the deployment of the Flask and Nginx containers, along with the configuration of Kubernetes Secrets and ConfigMaps.
-- **Prometheus and Grafana**: Used for monitoring the health and performance metrics of the application.
-
----
-
-## 2. Workflow and Execution
-
-### Step 1: Create Docker Images
+### Creating Docker Images
 
 1. **Nginx Docker Image**: 
-    - A Dockerfile is created to configure Nginx as a reverse proxy for routing incoming traffic to the Flask application.
-    - The image will be built and deployed within a Kubernetes pod.
+    - the following Dockerfile ```Dockerfile.nginx``` was created to configure Nginx as a reverse proxy for routing incoming traffic to the Flask application.
+  
+```
+FROM nginx:alpine
+RUN rm /etc/nginx/conf.d/default.conf
+COPY deployment/nginx.conf /etc/nginx/conf.d/default.conf
+```
+  
+The configuration for this ```nginx.conf``` is:
+  
+```
+server {
+  listen 80 default_server;
 
-2. **Flask Docker Image**:
-    - A Dockerfile is created to package the Flask application, ensuring that all dependencies are installed and the application is correctly configured to run within a container.
-    - This image will be deployed within Kubernetes as a Flask service.
-
+  location / {
+    # Forwarding requests to the Kubernetes service ’web’ on port 5000
+    proxy_pass http://web:5000;
+    # Ensure the original headers are passed proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+```
+  
+2. **Web Docker Image**:
+    - The following Dockerfile ```Dockerfile.web``` was created to package the flask web application:
+  
+```
+# Use Python 3.6 alpine as the base image
+FROM python:3.6-alpine
+# Set environment variables to avoid buffering
+ENV PYTHONUNBUFFERED=1
+# Set the working directory
+WORKDIR /app
+# Install system dependencies required for Python packages
+RUN apk add --no-cache --virtual .build-deps gcc musl-dev libffi-dev
+# Copy Python dependencies first to leverage Docker cache
+COPY requirements.txt /app
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+# Copy the rest of the application code
+COPY . /app
+# Expose the application port (if applicable)
+EXPOSE 5000
+# Command to run the application
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "wsgi:app"]
+```
+  
 ### Step 2: Set Up Flask Application
 
 1. **Flask Application Code**:
@@ -79,81 +98,34 @@ The project consists of the following key components:
 
 ---
 
-## 3. Component Descriptions
+## Component Descriptions
 
-### 3.1 Flask Application
+### Flask Application
 The Flask application is a web service that tracks incoming requests, retrieves configuration from the ConfigMap, and serves a dynamic HTML page with the following:
 - Request count (from Redis).
 - Container ID (to identify which pod is handling the request).
 - Configuration data (application version, environment, feature toggle) from ConfigMap.
 
-### 3.2 Nginx Reverse Proxy
+### Nginx Reverse Proxy
 Nginx acts as a reverse proxy to route incoming HTTP requests to the appropriate Flask container. It ensures that the traffic is distributed correctly and can be scaled across multiple pods in a Kubernetes environment.
 
-### 3.3 Redis
+### Redis
 Redis is used as an in-memory data store to keep track of the total number of requests received by the Flask application. It stores the request count, which is incremented each time the web page is accessed.
 
-### 3.4 Kubernetes Secrets
+### Kubernetes Secrets
 Kubernetes Secrets are used to securely store sensitive information, such as database credentials or passwords. These secrets are made available to the Flask application as environment variables or mounted as files.
 
-### 3.5 Kubernetes ConfigMap
+### Kubernetes ConfigMap
 Kubernetes ConfigMap is used to store non-sensitive configuration values, such as the application environment, version, and feature toggles. These values are injected into the Flask application at runtime.
 
-### 3.6 Prometheus
+### Prometheus
 Prometheus is used to monitor the health and performance of the Flask and Nginx services. It collects metrics like request rates, error rates, and resource utilization (CPU, memory) from the pods.
 
-### 3.7 Grafana
+### Grafana
 Grafana is used to visualize the metrics collected by Prometheus. Custom dashboards will be created to monitor key performance indicators such as:
 - Request rates.
 - Response times.
 - Error rates.
 - Resource utilization (CPU, memory).
 - Redis cache hits/misses.
-
----
-
-## 4. Testing Procedures
-
-### 4.1 Flask Application Test
-- Test if the Flask app correctly increments the request count in Redis on each page load.
-- Test if the application retrieves and displays the container ID and configuration data (from the ConfigMap).
-
-### 4.2 Kubernetes Resource Validation
-- Use `kubectl get pods` to ensure that the Flask and Nginx pods are deployed and running.
-- Use `kubectl describe` to inspect the Kubernetes resources (Pods, Deployments, Services) and ensure they are correctly configured.
-
-### 4.3 Prometheus and Grafana Validation
-- Verify that Prometheus is correctly scraping metrics from the Flask and Nginx pods.
-- Ensure that Grafana dashboards display the expected metrics, including request rates, error rates, and resource utilization.
-
----
-
-## 5. Monitoring and Validation
-
-### 5.1 Prometheus Setup
-- Prometheus will be configured to scrape metrics from the Flask and Nginx containers using Prometheus exporters.
-- It will collect metrics such as request rates, response times, error rates, and resource utilization.
-
-### 5.2 Grafana Dashboard Creation
-- A Grafana dashboard will be created to display the following metrics:
-    - Request rates for both Nginx and Flask.
-    - Average response times for both services.
-    - HTTP error rates (4xx and 5xx).
-    - Resource utilization (CPU, memory).
-    - Redis cache hits and misses.
-
-### 5.3 Alert Configuration in Prometheus
-- Alerts will be set up in Prometheus to notify when specific thresholds are exceeded, such as:
-    - High CPU or memory usage.
-    - High error rates or failed health checks.
-
----
-
-## 6. Conclusion
-
-This project demonstrates how to deploy and monitor a multi-component application using Kubernetes. By integrating Flask, Nginx, Redis, and Prometheus/Grafana, the application not only tracks requests and displays dynamic content but also provides a robust monitoring system for observing performance and health in real-time. 
-
-The project also emphasizes the importance of secure configuration management using Kubernetes Secrets and ConfigMap, and the flexibility of managing configurations externally from the application container. This setup allows for easy updates and scalable deployments in a Kubernetes environment.
-
----
 
