@@ -253,57 +253,31 @@ spec:
       targetPort: 6379
   type: ClusterIP
 ```
-
-### Step 4: Secrets and ConfigMap Integration
-
-1. **Secrets Configuration**:
-    - Sensitive information (such as Redis passwords) will be securely managed using Kubernetes Secrets.
-    - Secrets will be stored in a Kubernetes Secret resource and injected into the Flask application.
-
-2. **ConfigMap for Application Configuration**:
-    - A Kubernetes ConfigMap will be used to store non-sensitive application configuration such as environment settings, feature toggles, and application version.
-    - The Flask application will retrieve this configuration from the ConfigMap at runtime.
-
-### Step 5: Application Testing and Validation
-
-1. **Test Flask Application**:
-    - Ensure that the Flask application correctly increments the request count in Redis and serves the dynamic HTML page with the appropriate data.
-    - Validate that the application can retrieve and display configuration values from the ConfigMap.
-
-2. **Validate Kubernetes Deployment**:
-    - Use `kubectl` commands to verify that the Flask and Nginx pods are deployed and running correctly.
-    - Ensure that the Flask application is accessible through the Nginx reverse proxy.
-
----
-
-## Component Descriptions
-
-### Flask Application
-The Flask application is a web service that tracks incoming requests, retrieves configuration from the ConfigMap, and serves a dynamic HTML page with the following:
-- Request count (from Redis).
-- Container ID (to identify which pod is handling the request).
-- Configuration data (application version, environment, feature toggle) from ConfigMap.
-
-### Nginx Reverse Proxy
-Nginx acts as a reverse proxy to route incoming HTTP requests to the appropriate Flask container. It ensures that the traffic is distributed correctly and can be scaled across multiple pods in a Kubernetes environment.
-
-### Redis
-Redis is used as an in-memory data store to keep track of the total number of requests received by the Flask application. It stores the request count, which is incremented each time the web page is accessed.
-
-### Kubernetes Secrets
-Kubernetes Secrets are used to securely store sensitive information, such as database credentials or passwords. These secrets are made available to the Flask application as environment variables or mounted as files.
-
-### Kubernetes ConfigMap
-Kubernetes ConfigMap is used to store non-sensitive configuration values, such as the application environment, version, and feature toggles. These values are injected into the Flask application at runtime.
-
-### Prometheus
-Prometheus is used to monitor the health and performance of the Flask and Nginx services. It collects metrics like request rates, error rates, and resource utilization (CPU, memory) from the pods.
-
-### Grafana
-Grafana is used to visualize the metrics collected by Prometheus. Custom dashboards will be created to monitor key performance indicators such as:
-- Request rates.
-- Response times.
-- Error rates.
-- Resource utilization (CPU, memory).
-- Redis cache hits/misses.
+  
+The Kubernetes secret yaml file below defines a secret with the name db-password that stores the redis database password
+  
+```secrets.yaml```
+```
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-password
+type: Opaque
+data:
+  db_password: bXlzZWNyZXRwYXNzd29yZA==
+```
+  
+The Kubernetes configMap yaml file below defines the APP_VERSION, ENVIRONMENT and FEATURE_TOGGLE data.
+  
+```web-config.yaml```
+```
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+data:
+  APP_VERSION: "1.0.0"
+  ENVIRONMENT: "production"
+  FEATURE_TOGGLE: "enabled"
+```
 
