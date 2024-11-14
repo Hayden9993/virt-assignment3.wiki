@@ -1,7 +1,5 @@
 # Assignment 3 Documentation
 
-## Workflow and Execution
-
 ### Creating Docker Images
 
 1. **Nginx Docker Image**: 
@@ -53,7 +51,9 @@ EXPOSE 5000
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "wsgi:app"]
 ```
   
-### Set Up Flask Application
+Both of these docker images were then tagged and then uploaded to docker hub to be pulled down and used by our kubernetes resources.
+  
+### Setting Up Flask Web Application
   
 The Flask application below was designed to track the number of requests using Redis and display the container_id using socket as well as retrieve configuration values (such as version and environment) using the OS package. 
 
