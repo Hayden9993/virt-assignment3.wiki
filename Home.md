@@ -313,7 +313,7 @@ before connecting to the web application I had to expose the port 31785 on the a
   
 This is the flask app in operation:
   
-[](https://github.com/user-attachments/assets/4b77f6ad-8099-4f0e-a7d8-e33918894351)
+![](https://github.com/user-attachments/assets/4b77f6ad-8099-4f0e-a7d8-e33918894351)
   
 ## installing helm, prometheus and graphana
   
