@@ -309,4 +309,50 @@ microk8s.kubectl apply -f nginx-deployment.yaml
 microk8s.kubectl apply -f web-deployment.yaml
 ```
   
+before connecting to the web application I had to expose the port 31785 on the azure nsg
+  
+This is the flask app in operation:
+  
+[](https://github.com/user-attachments/assets/4b77f6ad-8099-4f0e-a7d8-e33918894351)
+  
+## installing helm, prometheus and graphana
+  
+in order to deploy prometheus and graphana to kubernetes I used helm as described in lab 12.
+  
+I used the following commands to get the helm installer and execute it
+  
+```
+curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 
+chmod 700 get_helm.sh
+./get_helm.sh
+```
+  
+I then added the prometheus and graphana helm repositories.
+  
+```
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo add grafana https://grafana.github.io/helm-charts
+helm repo update
+```
+  
+Before creating a prometheus and grafana pod I made the namespace monitoring to seperate out the resources
+  
+```microk8s kubectl create namespace monitoring```
+  
+Then I installed the prometheus pod and exposed the service using the following commands:
+  
+```
+microk8s helm upgrade prometheus prometheus-community/prometheus --namespace monitoring --set server.persistentVolume.enabled=false
+microk8s kubectl expose service prometheus-server --type=NodePort --target-port=9090 --name=prometheus-server-ext -n monitoring
+```
+  
+Then I installed the graphana pod, stored aside the admin password ```OQrtltyRrE9lkodamLRcdnmSODlW18Ub6ybkLC3U``` and exposed the service using the following commands:
+  
+```
+helm install grafana grafana/grafana --namespace monitoring
+microk8s kubectl get secret --namespace monitoring grafana -o jsonpath="{.data.admin-password}" | base64 --decode ; echo
+microk8s kubectl expose service grafana --type=NodePort --target-port=3000 --name=grafana-ext -n monitoring
+```
+
+
 
