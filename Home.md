@@ -353,6 +353,18 @@ helm install grafana grafana/grafana --namespace monitoring
 microk8s kubectl get secret --namespace monitoring grafana -o jsonpath="{.data.admin-password}" | base64 --decode ; echo
 microk8s kubectl expose service grafana --type=NodePort --target-port=3000 --name=grafana-ext -n monitoring
 ```
+  
+In order to access either of these pods I had to add a firewall rule for the two exposed ports ```31765``` and ```31222```
+  
+The two websites were now accessible as shown below:
+  
+![](https://github.com/user-attachments/assets/463485e4-29e8-41b2-a69f-e2b96cff43cd)
+  
+![image](https://github.com/user-attachments/assets/1a95b602-67c1-4395-8d68-651a90533f45)
+  
+
+
+
 
 
 
