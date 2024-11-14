@@ -1,6 +1,6 @@
 # Assignment 3 Documentation
 
-### Creating Docker Images
+## Creating Docker Images
 
 1. **Nginx Docker Image**: 
     - the following Dockerfile ```Dockerfile.nginx``` was created to configure Nginx as a reverse proxy for routing incoming traffic to the Flask application.
@@ -53,7 +53,7 @@ CMD ["gunicorn", "--bind", "0.0.0.0:5000", "wsgi:app"]
   
 Both of these docker images were then tagged and then uploaded to docker hub to be pulled down and used by our kubernetes resources.
   
-### Setting Up Flask Web Application
+## Setting Up Flask Web Application
   
 The Flask application below was designed to track the number of requests using Redis and display the container_id using socket as well as retrieve configuration values (such as version and environment) using the OS package. 
 
@@ -107,7 +107,7 @@ if __name__ == '__main__':
 
 After the flask application was created, in order to display the data on a front end html page I utilized chatgpt to handle some css and basic html layout which I then went over and filled in with the 5 different datapoints that I needed to display from the flask app.
 
-### Creating Kubernetes Resources
+## Creating Kubernetes Resources
   
 The Kubernetes deployment yaml below is for the flask web app and defines a deployment that carries all the environment variables from the configMap and secret that are also created.
   
