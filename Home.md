@@ -356,11 +356,17 @@ microk8s kubectl expose service grafana --type=NodePort --target-port=3000 --nam
   
 In order to access either of these pods I had to add a firewall rule for the two exposed ports ```31765``` and ```31222```
   
-The two websites were now accessible as shown below:
+The two pods were now accessible externally as shown below:
   
 ![](https://github.com/user-attachments/assets/463485e4-29e8-41b2-a69f-e2b96cff43cd)
   
-![image](https://github.com/user-attachments/assets/1a95b602-67c1-4395-8d68-651a90533f45)
+![](https://github.com/user-attachments/assets/1a95b602-67c1-4395-8d68-651a90533f45)
+  
+## Graphana Dashboard
+  
+I didn't get all the requested metrics on the graphana dashboard as I was not able to configure prometheus scrape_configs for the nginx and the flask servers. I was however able to showcase some of the power of graphana by showing system resource utilization of those pods with some custom dials using variables for the redis, nginx and web servers
+  
+![](https://github.com/user-attachments/assets/9e7cb195-650b-44ca-91f5-6a4d59ff8d5a)
   
 
 
