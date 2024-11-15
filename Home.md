@@ -368,6 +368,11 @@ I didn't get all the requested metrics on the graphana dashboard as I was not ab
   
 ![](https://github.com/user-attachments/assets/9e7cb195-650b-44ca-91f5-6a4d59ff8d5a)
   
+This is the PromQL statement I used to generate one of these dials
+  
+![](https://github.com/user-attachments/assets/fba382c5-1c86-4706-bad8-e7334134764a)
+
+  
 
 
 
