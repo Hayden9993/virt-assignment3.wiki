@@ -371,6 +371,12 @@ I didn't get all the requested metrics on the graphana dashboard as I was not ab
 This is the PromQL statement I used to generate one of these dials
   
 ![](https://github.com/user-attachments/assets/fba382c5-1c86-4706-bad8-e7334134764a)
+  
+I used the $instance variable I created to repeat rows based on each instance with both dials
+  
+![image](https://github.com/user-attachments/assets/d62ee2ad-2a7c-430b-ad11-a24d6e0dbd59)
+  
+
 
   
 
